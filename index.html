@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Семейное древо: Конаревы, Лелюк, Полуэктовы, Григоровы</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #F6F1E7;
+      --surface: #FFFDF9;
+      --surface-warm: #EFE7D8;
+      --ink: #221E1A;
+      --muted: #6A6156;
+      --border: #DFD4C0;
+      --maternal: #832F2C;
+      --maternal-soft: #F9EFEF;
+      --paternal: #254878;
+      --paternal-soft: #EDF3FA;
+      --center: #5B4636;
+      --gold: #A67C32;
+      --ok: #266349;
+      --ok-bg: #E7F4ED;
+      --warn: #8B5B17;
+      --warn-bg: #FDF3E1;
+      --shadow: 0 10px 30px rgba(34, 30, 26, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(166, 124, 50, 0.07), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(37, 72, 120, 0.06), transparent 38%),
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      font-size: 16px;
+    }
+
+    header {
+      background: rgba(255, 253, 249, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+    }
+
+    .header-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand h1 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 32px;
+      margin: 0;
+      line-height: 1.1;
+      letter-spacing: 0.01em;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn, .filter-btn, .action-btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 9px 15px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .tab-btn:hover, .filter-btn:hover, .action-btn:hover {
+      border-color: var(--ink);
+      background: var(--surface-warm);
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .action-btn {
+      background: var(--surface-warm);
+    }
+
+    .toolbar {
+      max-width: 1520px;
+      margin: 16px auto 0;
+      padding: 0 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn.active-all { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .filter-btn.active-maternal { background: var(--maternal); color: #fff; border-color: var(--maternal); }
+    .filter-btn.active-paternal { background: var(--paternal); color: #fff; border-color: var(--paternal); }
+
+    .search-box {
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 14px;
+      min-width: 270px;
+      font-family: inherit;
+      color: var(--ink);
+    }
+
+    .workspace {
+      max-width: 1520px;
+      margin: 18px auto 52px;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: 1fr 440px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .tree-stage {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px 32px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    #tree-lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .tree-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .gen-row {
+      margin-bottom: 36px;
+    }
+
+    .gen-row:last-child { margin-bottom: 0; }
+
+    .gen-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .gen-label::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .cards-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .person-card {
+      width: 215px;
+      background: #FCF9F3;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 13px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+      text-align: left;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+
+    .person-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 22px rgba(34, 30, 26, 0.1);
+      border-color: var(--ink);
+    }
+
+    .person-card.selected {
+      background: #FFFFFF;
+      border-color: var(--ink);
+      box-shadow: 0 0 0 2.5px var(--ink), 0 12px 26px rgba(34, 30, 26, 0.14);
+    }
+
+    .person-card.branch-maternal { border-top: 4px solid var(--maternal); }
+    .person-card.branch-paternal { border-top: 4px solid var(--paternal); }
+    .person-card.branch-center { border-top: 4px solid var(--center); background: var(--surface-warm); }
+    .person-card.dimmed { opacity: 0.24; }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 19px;
+      font-weight: 700;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      background: var(--surface-warm);
+      color: var(--ink);
+    }
+
+    .avatar.maternal { background: var(--maternal-soft); color: var(--maternal); border-color: rgba(131, 47, 44, 0.25); }
+    .avatar.paternal { background: var(--paternal-soft); color: var(--paternal); border-color: rgba(37, 72, 120, 0.25); }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+
+    .card-role {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      line-height: 1.25;
+    }
+
+    .card-name {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.15;
+      margin-top: 2px;
+    }
+
+    .card-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.38;
+    }
+
+    .badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-verified { background: var(--ok-bg); color: var(--ok); }
+    .badge-family { background: var(--surface-warm); color: var(--muted); }
+    .badge-check { background: var(--warn-bg); color: var(--warn); }
+
+    .detail-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 24px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 96px;
+      max-height: calc(100vh - 118px);
+      overflow-y: auto;
+    }
+
+    .detail-portrait-wrap {
+      margin-bottom: 18px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #1C1917;
+      text-align: center;
+    }
+
+    .detail-portrait-wrap img {
+      max-height: 280px;
+      width: auto;
+      max-width: 100%;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .detail-portrait-caption {
+      background: var(--surface-warm);
+      color: var(--muted);
+      font-size: 12.5px;
+      padding: 8px 12px;
+      text-align: left;
+      border-top: 1px solid var(--border);
+    }
+
+    .detail-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+    }
+
+    .detail-role {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .detail-name {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 31px;
+      font-weight: 700;
+      margin: 4px 0 8px;
+      line-height: 1.12;
+    }
+
+    .detail-facts {
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+
+    .detail-facts strong { color: var(--ink); font-weight: 600; }
+
+    .detail-section { margin-bottom: 20px; }
+
+    .detail-section h3 {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+
+    .detail-section p {
+      margin: 0 0 10px;
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .detail-section ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 14.5px;
+    }
+
+    .detail-section li { margin-bottom: 7px; }
+
+    .rel-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .rel-chip {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .rel-chip:hover {
+      background: var(--surface-warm);
+      border-color: var(--ink);
+    }
+
+    .source-link {
+      display: inline-block;
+      color: var(--paternal);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(37, 72, 120, 0.35);
+      font-size: 14px;
+      margin-bottom: 7px;
+      word-break: break-word;
+    }
+
+    .source-link:hover { border-bottom-color: var(--paternal); }
+
+    .view-hidden { display: none !important; }
+
+    .map-container-wrap {
+      max-width: 1520px;
+      margin: 18px auto 48px;
+      padding: 0 28px;
+    }
+
+    #family-map {
+      height: 640px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .map-legend {
+      margin-top: 12px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .chronicle-wrap {
+      max-width: 940px;
+      margin: 18px auto 64px;
+      padding: 0 28px;
+    }
+
+    .chronicle-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 36px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .chronicle-card h2 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 29px;
+      margin: 0 0 12px;
+    }
+
+    .chronicle-card p { font-size: 16px; margin: 0 0 14px; }
+
+    .note-box {
+      background: var(--warn-bg);
+      border-left: 4px solid var(--warn);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace { grid-template-columns: 1fr; }
+      .detail-panel { position: static; max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Семейное древо: Конаревы, Лелюк, Полуэктовы, Григоровы</h1>
+        <p>Пять поколений: Харьков, село Меловая, село Маслово, село Устинка и Кубань. Нажми на любую карточку, чтобы открыть историю и связи.</p>
+      </div>
+      <div class="nav-controls">
+        <button class="tab-btn active" data-view="tree">Древо семьи</button>
+        <button class="tab-btn" data-view="map">Карта мест</button>
+        <button class="tab-btn" data-view="chronicle">Главные истории</button>
+        <button class="action-btn" id="export-gedcom">Скачать GEDCOM</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="toolbar" id="tree-toolbar">
+    <div class="filters">
+      <button class="filter-btn active-all" data-branch="all" id="all-branch-btn">Все ветки</button>
+      <button class="filter-btn" data-branch="maternal">Линия мамы (Лелюк, Полуэктовы, Григоровы)</button>
+      <button class="filter-btn" data-branch="paternal">Линия папы (Конаревы, с. Меловая)</button>
+    </div>
+    <input type="text" class="search-box" id="search-input" placeholder="Поиск по имени, селу, профессии..." />
+  </div>
+
+  <main id="view-tree" class="workspace">
+    <section class="tree-stage" id="tree-stage">
+      <svg id="tree-lines"></svg>
+      <div class="tree-content" id="tree-content"></div>
+    </section>
+    <aside class="detail-panel" id="detail-panel"></aside>
+  </main>
+
+  <section id="view-map" class="map-container-wrap view-hidden">
+    <div id="family-map"></div>
+    <div class="map-legend">
+      Нажми на любую точку на карте, чтобы увидеть, кто из семьи связан с этим местом, и сразу открыть его карточку в древе.
+    </div>
+  </section>
+
+  <section id="view-chronicle" class="chronicle-wrap view-hidden">
+    <article class="chronicle-card">
+      <h2>54-й гвардейский истребительный авиаполк: Вера Полуэктова и Иван Лелюк</h2>
+      <p>Семейное предание о прабабушке Вере, служившей в истребительной авиации, подтвердилось документами ЦАМО. Вера Гавриловна Полуэктова (1922, село Маслово Тульской области) в 1942 году была призвана из Москвы, окончила школу младших авиационных специалистов (ШМАС) и с сентября 1943 года служила стрелком по авиавооружению 2-й авиаэскадрильи 54-го гвардейского истребительного авиационного полка.</p>
+      <p>В 1943 году полк воевал на истребителях Як-1 под Сталинградом и на Курской дуге, а с осени 1943 года и до конца войны - на ленд-лизовских истребителях Bell P-39 "Аэрокобра". По наградному листу от 13 июля 1945 года Вера Гавриловна подготовила вооружение для 315 боевых вылетов в Бобруйской, Холм-Люблинской, Варшавской и Берлинской операциях. В том же полку служил харьковчанин Иван Лукьянович Лелюк (1922), прошедший от Сталинграда до Берлина. Их карточки в ЦАМО лежат в одном ящике (шкаф 51, ящик 13). После войны они поженились, переехали в Харьков, и 24 декабря 1946 года родился их сын Александр.</p>
+    </article>
+
+    <article class="chronicle-card">
+      <h2>Папина линия: село Меловая и чем жили Конаревы</h2>
+      <p>Село Меловая (укр. Мілова) Балаклейского района Харьковской области основано в 1686 году однодворцами и служилыми людьми в 12 км от Балаклеи на Северском Донце. В 1829 году Меловая была одним из центров восстания военных поселенцев. В XX веке жители работали в колхозе, а с конца 1950-х рядом открылся огромный Шебелинский меловой карьер (свыше 400 га) для Балаклейского цементно-шиферного комбината, где трудилась значительная часть села.</p>
+      <p>По наградным листам ЦАМО среди меловлянских Конаревых поколения 1909-1927 годов прослеживается четкий технический профиль: Леонтий Романович (1910) - шофер и линейный надсмотрщик, Василий Федорович (1913) и Пантелей Пантелеевич (1909) - телефонисты-связисты, Петр Федорович (1920) - зенитчик ПВО Черноморского флота, Алексей Федорович (1927-1998) - старшина и кадровый военный (на "Дороге памяти" сохранился его портрет).</p>
+    </article>
+
+    <article class="chronicle-card">
+      <h2>Линия Григоровых: Кубань, Харьков и село Устинка</h2>
+      <p>Валентина Антоновна Лелюк (Григорова) родилась 15 июля 1946 года и по семейной памяти родом с Кубани. Ее родители - Антон Герасимович и Александра Васильевна Григоровы. В архиве ЦАМО найден участник войны с полным совпадением ФИО - Антон Герасимович Григоров (1912, с. Устинка Белгородского района), призванный в Харькове, проходивший через Армавирский пересыльный пункт на Кубани и награжденный двумя медалями "За отвагу" за ремонт машин под огнем в 1203-м самоходно-артиллерийском полку.</p>
+      <div class="note-box">Важная пометка: в увеличенном скане харьковского донесения 1943 года (61587609) записана жена Григорова Дарья Алексеевна (ул. Московская, 6, кв. 6). До проверки ЗАГС честно держим две версии: либо это первый брак до встречи с Александрой Васильевной, либо два полных тезки.</div>
+    </article>
+  </section>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const PEOPLE = [
+      // Поколение 1
+      {
+        id: "alina",
+        gen: 1,
+        branch: "center",
+        initials: "АК",
+        role: "Владелица архива",
+        name: "Алина Бондаренко (Конарева)",
+        dates: "род. 2 марта, г. Харьков",
+        place: "Харьков -> Торонто, Канада",
+        status: "family",
+        statusLabel: "Семейные данные",
+        parents: ["yuri", "anzhelika"],
+        spouses: [],
+        children: [],
+        summary: "Девичья фамилия - Конарева. Инициатор восстановления семейного архива по обеим линиям - материнской (Лелюк, Полуэктовы, Григоровы) и отцовской (Конаревы, село Меловая).",
+        details: [
+          "Родной город: Харьков, Украина.",
+          "Архив собран из первичных документов ЦАМО, исторических справочников и семейной памяти."
+        ],
+        sources: []
+      },
+
+      // Поколение 2
+      {
+        id: "anzhelika",
+        gen: 2,
+        branch: "maternal",
+        initials: "АЛ",
+        role: "Мама",
+        name: "Анжелика Александровна Конарева (Лелюк)",
+        dates: "род. 19.01.1970",
+        place: "Харьков",
+        status: "family",
+        statusLabel: "Семейные данные",
+        parents: ["alexander_lelyuk", "valentina_lelyuk"],
+        spouses: ["yuri"],
+        children: ["alina"],
+        summary: "Дочь Александра Ивановича Лелюка и Валентины Антоновны Лелюк (Григоровой). В замужестве приняла фамилию Конарева.",
+        details: ["Дата рождения: 19 января 1970 года."],
+        sources: []
+      },
+      {
+        id: "yuri",
+        gen: 2,
+        branch: "paternal",
+        initials: "ЮК",
+        role: "Папа",
+        name: "Юрий Владимирович Конарев",
+        dates: "род. 18.03.1969",
+        place: "Харьков (Основянско-Слободской р-н)",
+        status: "verified",
+        statusLabel: "Подтвержден район в Харькове",
+        parents: ["vladimir_konarev", "olga_konareva"],
+        spouses: ["anzhelika"],
+        children: ["alina"],
+        summary: "Сын Владимира Конарева и Ольги Петровны Конаревой. По открытым украинским реестрам подтверждается привязка к Основянско-Слободскому району Харькова.",
+        details: [
+          "Дата рождения: 18 марта 1969 года.",
+          "По отцовской линии семья связана с селом Меловая Балаклейского района Харьковской области."
+        ],
+        sources: []
+      },
+      {
+        id: "uncle",
+        gen: 2,
+        branch: "maternal",
+        initials: "СЛ",
+        role: "Дядя (брат мамы)",
+        name: "Сергей Александрович Лелюк",
+        dates: "род. 24.11.1976",
+        place: "Харьков",
+        status: "family",
+        statusLabel: "Семейные данные",
+        parents: ["alexander_lelyuk", "valentina_lelyuk"],
+        spouses: [],
+        children: [],
+        summary: "Родной брат Анжелики Александровны. Сын Александра Ивановича Лелюка и Валентины Антоновны Лелюк (Григоровой).",
+        details: ["Дата рождения: 24 ноября 1976 года."],
+        sources: []
+      },
+
+      // Поколение 3
+      {
+        id: "alexander_lelyuk",
+        gen: 3,
+        branch: "maternal",
+        initials: "АЛ",
+        role: "Дедушка по маме",
+        name: "Александр Иванович Лелюк",
+        dates: "род. 24.12.1946",
+        place: "Харьков",
+        status: "family",
+        statusLabel: "Архив родителей найден",
+        parents: ["ivan_lelyuk", "vera_lelyuk"],
+        spouses: ["valentina_lelyuk"],
+        children: ["anzhelika", "uncle"],
+        summary: "Родился 24 декабря 1946 года в семье фронтовиков 54-го гвардейского истребительного авиаполка Ивана Лукьяновича Лелюка и Веры Гавриловны Полуэктовой.",
+        details: ["Жена: Валентина Антоновна Лелюк (15.07.1946).", "Дети: Анжелика (19.01.1970) и Сергей (24.11.1976)."],
+        sources: []
+      },
+      {
+        id: "valentina_lelyuk",
+        gen: 3,
+        branch: "maternal",
+        initials: "ВЛ",
+        role: "Бабушка по маме",
+        name: "Валентина Антоновна Лелюк (Григорова)",
+        dates: "род. 15.07.1946",
+        place: "Кубань -> Харьков",
+        status: "family",
+        statusLabel: "Семейные данные",
+        parents: ["anton_grigorov", "alexandra_grigorova"],
+        spouses: ["alexander_lelyuk"],
+        children: ["anzhelika", "uncle"],
+        summary: "Родилась 15 июля 1946 года. По семейной памяти родом с Кубани (Краснодарский край). Дочь Антона Герасимовича и Александры Васильевны Григоровых.",
+        details: ["Кубанский след перекликается с записью Армавирского пересыльного пункта по Антону Герасимовичу Григорову."],
+        sources: []
+      },
+      {
+        id: "vladimir_konarev",
+        gen: 3,
+        branch: "paternal",
+        initials: "ВК",
+        role: "Дедушка по папе",
+        name: "Владимир Конарев",
+        dates: "ориентировочно 1935-1949 - ок. 1999-2000",
+        place: "Харьков / с. Меловая",
+        status: "check",
+        statusLabel: "Нужен вытяг ДРАЦС (~1999-2000)",
+        parents: ["konarev_alexey", "konarev_vasiliy", "konarev_leontiy"],
+        spouses: ["olga_konareva"],
+        children: ["yuri"],
+        summary: "Отец Юрия Владимировича Конарева. Умер от туберкулеза ориентировочно в 1999-2000 годах (когда внучке было около 7-8 лет). Родственники по его линии жили в селе Меловая Балаклейского района Харьковской области.",
+        details: [
+          "Узкое окно смерти (1999-2000 гг., Харьков) позволяет запросить вытяг о смерти в ДРАЦС - там будут его точное отчество, дата и место рождения.",
+          "Как только появится отчество Владимира, можно будет точно связать его с конкретной семьей из найденных меловлянских Конаревых."
+        ],
+        sources: []
+      },
+      {
+        id: "olga_konareva",
+        gen: 3,
+        branch: "paternal",
+        initials: "ОК",
+        role: "Бабушка по папе",
+        name: "Ольга Петровна Конарева",
+        dates: "род. 2 августа",
+        place: "Село под Севастополем -> Харьков",
+        status: "family",
+        statusLabel: "Инженер завода 'Турбоатом'",
+        parents: ["petr_olga", "ekaterina_olga"],
+        spouses: ["vladimir_konarev"],
+        children: ["yuri"],
+        summary: "Мать Юрия Владимировича Конарева. Дочь Петра и Екатерины из села под Севастополем. Много лет работала инженером на харьковском заводе 'Турбоатом' (ХТГЗ им. Кирова, Московский проспект, 199 - ныне АО 'Украинские энергетические машины', производство турбин для АЭС, ТЭС и ГЭС).",
+        details: [
+          "День рождения: 2 августа; отчество Петровна установлено по имени отца.",
+          "В открытых патентных базах есть полная тезка в Одессе (эколог ОНУ им. Мечникова) - это другой человек, отсеяна.",
+          "Личные дела бывших инженеров 'Турбоатома' хранятся во внутреннем архиве предприятия (office@ukrenergymachines.com) - в личном листке по учету кадров есть девичья фамилия, год и место рождения под Севастополем, вуз, должности и фото."
+        ],
+        sources: []
+      },
+
+      // Поколение 4
+      {
+        id: "ivan_lelyuk",
+        gen: 4,
+        branch: "maternal",
+        initials: "ИЛ",
+        role: "Прадедушка (отец Александра)",
+        name: "Иван Лукьянович Лелюк",
+        dates: "1922 - после 1985",
+        place: "г. Харьков (Краснозаводский р-н)",
+        status: "verified",
+        statusLabel: "ЦАМО: 8 документов",
+        parents: ["lukyan_lelyuk", "evdokia_lelyuk"],
+        spouses: ["vera_lelyuk"],
+        children: ["alexander_lelyuk"],
+        summary: "Коренной харьковчанин, призван в 1940 году Краснозаводским РВК г. Харькова. Гвардии сержант 54-го гвардейского истребительного авиационного полка (Як-1, затем Bell P-39 'Аэрокобра'). В этом полку встретил жену Веру Гавриловну Полуэктову.",
+        details: [
+          "Боевой путь: Сталинград -> Курская дуга -> Белоруссия -> Варшава -> Берлин.",
+          "Награды: медали 'За оборону Сталинграда' (22.12.1942), 'За боевые заслуги' (22.06.1943), 'За освобождение Варшавы', 'За взятие Берлина', 'За победу над Германией', орден Отечественной войны II ст. (06.04.1985, г. Харьков).",
+          "В ЦАМО его учетная карточка хранится в одном ящике с карточкой Веры (шкаф 51, ящик 13)."
+        ],
+        sources: [
+          { label: "Профиль Ивана Лукьяновича Лелюка (8 документов)", url: "https://pamyat-naroda.ru/heroes/person-hero279130/" },
+          { label: "Приказ о награждении медалью 'За боевые заслуги' (22.06.1943)", url: "https://pamyat-naroda.ru/heroes/podvig-chelovek_nagrazhdenie16856842/" }
+        ]
+      },
+      {
+        id: "vera_lelyuk",
+        gen: 4,
+        branch: "maternal",
+        initials: "ВЛ",
+        role: "Прабабушка (мать Александра)",
+        name: "Вера Гавриловна Лелюк (Полуэктова)",
+        dates: "1922 - после 1985",
+        place: "с. Маслово, Тульская обл. -> Москва -> Харьков",
+        status: "verified",
+        statusLabel: "ЦАМО: 7 документов",
+        parents: ["gavrila_poluektov", "klavdia_poluektova"],
+        spouses: ["ivan_lelyuk"],
+        children: ["alexander_lelyuk"],
+        summary: "Разгаданная семейная легенда о летчице-истребителе: Вера Гавриловна Полуэктова служила в 54-м гвардейском истребительном авиаполку (2-я эскадрилья, истребители Bell P-39 'Аэрокобра') стрелком по авиавооружению и подготовила вооружение для 315 боевых вылетов.",
+        details: [
+          "Девичья фамилия: Полуэктова. Родилась в 1922 году в селе Маслово Куркинского района Тульской области. Русская, 7 классов, комсомолка с 1942 года.",
+          "Призвана в 1942 году Молотовским РВК Москвы, окончила ШМАС в 1943, на фронте с 22 сентября 1943 года.",
+          "Участвовала в Бобруйской, Холм-Люблинской, Варшавской и Берлинской операциях.",
+          "Награды: медали 'За боевые заслуги' (13.07.1945), 'За освобождение Варшавы', 'За взятие Берлина', 'За победу над Германией', орден Отечественной войны II ст. (06.04.1985)."
+        ],
+        sources: [
+          { label: "Профиль Веры Гавриловны Полуэктовой-Лелюк (7 документов)", url: "https://pamyat-naroda.ru/heroes/person-hero82330207/" },
+          { label: "Наградной лист от 13.07.1945 (315 боевых вылетов)", url: "https://pamyat-naroda.ru/heroes/podvig-chelovek_nagrazhdenie37418582/" }
+        ]
+      },
+      {
+        id: "anton_grigorov",
+        gen: 4,
+        branch: "maternal",
+        initials: "АГ",
+        role: "Прадедушка (отец Валентины)",
+        name: "Антон Герасимович Григоров",
+        dates: "1912 - после 1985 (ЦАМО)",
+        place: "с. Устинка, Белгородская обл. / Харьков / Армавир",
+        status: "check",
+        statusLabel: "ЦАМО: 7 док. (проверить ЗАГС)",
+        parents: ["gerasim_grigorov", "donya_grigorova"],
+        spouses: ["alexandra_grigorova"],
+        children: ["valentina_lelyuk"],
+        summary: "В ЦАМО найден полный тезка (1912, с. Устинка Белгородского района), призванный в Харькове, прошедший Армавирский пересыльный пункт (Кубань) и служивший слесарем-монтажником в 1203-м самоходно-артиллерийском полку.",
+        details: [
+          "Две медали 'За отвагу' (март 1945): отремонтировал под огнем 8 грузовиков и обслужил 15 машин в боях от Калиша до Балтийского моря.",
+          "В 1943 ошибочно записан пропавшим без вести, потом исправлено на 'жив'; орден Отечественной войны II ст. (1985).",
+          "Важно: в увеличенном скане донесения 1943 года (61587609) указана жена Дарья Алексеевна (Харьков, ул. Московская, 6, кв. 6). Либо первый брак до встречи с Александрой Васильевной, либо два тезки."
+        ],
+        sources: [
+          { label: "Профиль Антона Герасимовича Григорова (7 документов)", url: "https://pamyat-naroda.ru/heroes/person-hero41035144/" },
+          { label: "Армавирский пересыльный пункт (Кубань)", url: "https://pamyat-naroda.ru/heroes/memorial-chelovek_vpp22136133/" },
+          { label: "Скан 1943 года со строкой 'Жена Дарья Алексеевна'", url: "https://pamyat-naroda.ru/heroes/memorial-chelovek_dopolnitelnoe_donesenie61587609/" }
+        ]
+      },
+      {
+        id: "alexandra_grigorova",
+        gen: 4,
+        branch: "maternal",
+        initials: "АГ",
+        role: "Прабабушка (мать Валентины)",
+        name: "Александра Васильевна Григорова",
+        dates: "годы уточняются",
+        place: "Кубань / Харьков",
+        status: "family",
+        statusLabel: "Семейные данные",
+        parents: ["vasiliy_alexandra", "praskovya_alexandra"],
+        spouses: ["anton_grigorov"],
+        children: ["valentina_lelyuk"],
+        summary: "Мать Валентины Антоновны Лелюк (15.07.1946). Дочь Василия и Прасковьи.",
+        details: ["Отчество Васильевна установлено по имени отца."],
+        sources: []
+      },
+      {
+        id: "konarev_alexey",
+        gen: 4,
+        branch: "paternal",
+        initials: "АК",
+        photo: "images/konarev_alexey_1927.png",
+        photoCaption: "Архивный портрет Алексея Федоровича Конарева (1927-1998, с. Меловая) из базы 'Дорога памяти' / Память народа.",
+        role: "Ветка с. Меловая (родня папы)",
+        name: "Алексей Федорович Конарев",
+        dates: "15.05.1927 - 02.04.1998",
+        place: "с. Меловая, Балаклейский р-н",
+        status: "verified",
+        statusLabel: "ЦАМО + Портрет",
+        parents: ["konarevy_1914"],
+        spouses: [],
+        children: ["vladimir_konarev"],
+        summary: "Один из трех родных братьев Федоровичей Конаревых из села Меловая (вместе с Василием 1913 и Петром 1920). Старшина, призван в 1944 году. Награжден медалью 'За боевые заслуги' 30.12.1956 (типичная выслуга 10 лет - значит, остался кадровым военным после войны).",
+        details: [
+          "Родной брат: Петр Федорович Конарев (10.08.1920, с. Меловая) - старший краснофлотец, зенитчик ПВО Черноморского флота (служил 1940-1946), жив в 1985.",
+          "На фото - в пиджаке с орденом Отечественной войны и орденскими планками."
+        ],
+        sources: [
+          { label: "Страница и портрет на 'Памяти народа' (Дорога памяти)", url: "https://pamyat-naroda.ru/heroes/sm-person_doroga71590067/" },
+          { label: "Профиль в ЦАМО (3 документа)", url: "https://pamyat-naroda.ru/heroes/person-hero84042030/" },
+          { label: "Брат Петр Федорович Конарев (1920, Черноморский флот)", url: "https://pamyat-naroda.ru/heroes/podvig-chelovek_yubileinaya_kartoteka1523468358/" }
+        ]
+      },
+      {
+        id: "konarev_vasiliy",
+        gen: 4,
+        branch: "paternal",
+        initials: "ВК",
+        role: "Ветка с. Меловая (связист)",
+        name: "Василий Федорович Конарев",
+        dates: "1912/1913 - после 1985",
+        place: "с. Меловая, Балаклейский р-н",
+        status: "verified",
+        statusLabel: "ЦАМО: Орден Красной Звезды",
+        parents: ["konarevy_1914"],
+        spouses: [],
+        children: ["vladimir_konarev"],
+        summary: "Старший из братьев Федоровичей из села Меловая. Телефонист 158-го гвардейского артполка (78 гв. сд), русский, беспартийный. В марте 1945 года на открытой огневой позиции под огнем устранил до 32 порывов телефонного кабеля.",
+        details: [
+          "Награды: орден Красной Звезды (30.03.1945) и орден Отечественной войны II ст. (06.04.1985).",
+          "Земляк-связист: Пантелей Пантелеевич Конарев (1909, с. Миловая, жена Домна Пантелеевна) - тоже телефонист, медаль 'За отвагу' за Ковель (20 порывов кабеля под огнем), погиб под Варшавой."
+        ],
+        sources: [
+          { label: "Наградной лист Василия Федоровича (32 порыва кабеля)", url: "https://pamyat-naroda.ru/heroes/podvig-chelovek_nagrazhdenie46010008/" },
+          { label: "Пантелей Пантелеевич Конарев (приказ о медали 'За отвагу')", url: "https://pamyat-naroda.ru/heroes/podvig-chelovek_nagrazhdenie31480133/" }
+        ]
+      },
+      {
+        id: "konarev_leontiy",
+        gen: 4,
+        branch: "paternal",
+        initials: "ЛК",
+        role: "Ветка с. Меловая (шофер)",
+        name: "Леонтий Романович Конарев",
+        dates: "род. 1910",
+        place: "с. Меловая, Балаклейский р-н",
+        status: "verified",
+        statusLabel: "ЦАМО: шофер / связист",
+        parents: ["konarevy_1914"],
+        spouses: [],
+        children: ["vladimir_konarev"],
+        summary: "Уроженец села Меловая. Шофер и линейный надсмотрщик 245-го отдельного линейного батальона связи (призван в июне 1941 - должность шофера с начала войны указывает на довоенную профессию водителя).",
+        details: [
+          "Из наградного листа от 30.05.1945 (медаль 'За боевые заслуги'): провел машину без поломок через горы Кавказа и грязь Полесья, под артобстрелом доставлял материалы связи на западный берег Одера и после разгрузки сам тянул линию.",
+          "Еще один уроженец села: Григорий Семенович Конарев (1920, мл. командир, пропал без вести в августе 1941)."
+        ],
+        sources: [
+          { label: "Наградной лист Леонтия Романовича (03.08.1945)", url: "https://pamyat-naroda.ru/heroes/podvig-chelovek_nagrazhdenie25770114/" },
+          { label: "Григорий Семенович Конарев (1920, с. Меловая)", url: "https://pamyat-naroda.ru/heroes/memorial-chelovek_donesenie55211893/" }
+        ]
+      },
+      {
+        id: "petr_olga",
+        gen: 4,
+        branch: "paternal",
+        initials: "П",
+        role: "Прадедушка (отец Ольги)",
+        name: "Петр (отец Ольги Конаревой)",
+        dates: "годы уточняются",
+        place: "Село под Севастополем (Крым)",
+        status: "check",
+        statusLabel: "Нужна фамилия для поиска",
+        parents: [],
+        spouses: ["ekaterina_olga"],
+        children: ["olga_konareva"],
+        summary: "Отец бабушки Ольги Петровны Конаревой. Жил с женой Екатериной в селе под Севастополем (Крым). Чтобы найти его и Екатерину в крымских архивах и базах ВОВ, нужна девичья фамилия Ольги Петровны.",
+        details: [],
+        sources: []
+      },
+      {
+        id: "ekaterina_olga",
+        gen: 4,
+        branch: "paternal",
+        initials: "Е",
+        role: "Прабабушка (мать Ольги)",
+        name: "Екатерина (мать Ольги Конаревой)",
+        dates: "годы уточняются",
+        place: "Село под Севастополем (Крым)",
+        status: "check",
+        statusLabel: "Нужна фамилия для поиска",
+        parents: [],
+        spouses: ["petr_olga"],
+        children: ["olga_konareva"],
+        summary: "Мать бабушки Ольги Петровны Конаревой. Жена Петра. Жила в селе под Севастополем (в детстве семья ездила к ней в гости). Для поиска в архивах Севастополя и Крыма нужна ее фамилия.",
+        details: [],
+        sources: []
+      },
+
+      // Поколение 5
+      {
+        id: "konarevy_1914",
+        gen: 5,
+        branch: "paternal",
+        initials: "К",
+        role: "Поколение 1914 г. (Змиевской уезд)",
+        name: "Конаревы: Шебелинская волость (1914)",
+        dates: "Первая мировая война (1914-1918)",
+        place: "Шебелинская вол., Змиевской уезд, Харьковская губ.",
+        status: "verified",
+        statusLabel: "Архив Первой мировой (1914)",
+        parents: [],
+        spouses: [],
+        children: ["konarev_alexey", "konarev_vasiliy", "konarev_leontiy"],
+        summary: "Село Меловая до революции относилось к Шебелинской волости Змиевского уезда Харьковской губернии. В алфавитных списках потерь Первой мировой войны (1914) найдены прямые представители этого рода - поколение отцов меловлянских Конаревых.",
+        details: [
+          "Конарев Герасим Федорович - Змиевской уезд, Шебелинская волость, ранен 08.10.1914.",
+          "Конарев Роман Федорович - Змиевской уезд, Замостянская волость, ранен в 1914 (сравни с Леонтием Романовичем Конаревым 1910 г.р. из Меловой).",
+          "Конарев Тимофей Кузьмич - Змиевской уезд, православный, женат, ранен 13.08.1914.",
+          "Конарев Дмитрий Иванович - Змиевской уезд, Масловская волость, холост, ранен 27.08.1914."
+        ],
+        sources: []
+      },
+      {
+        id: "lukyan_lelyuk",
+        gen: 5,
+        branch: "maternal",
+        initials: "ЛЛ",
+        role: "Прапрадедушка (отец Ивана)",
+        name: "Лукьян Лелюк",
+        dates: "конец XIX - нач. XX в.",
+        place: "Харьков",
+        status: "family",
+        statusLabel: "Семейные данные",
+        parents: [],
+        spouses: ["evdokia_lelyuk"],
+        children: ["ivan_lelyuk"],
+        summary: "Отец Ивана Лукьяновича Лелюка (1922, г. Харьков). Муж Евдокии.",
+        details: ["Других сыновей с отчеством Лукьянович из Харькова в базах ВОВ нет."],
+        sources: []
+      },
+      {
+        id: "evdokia_lelyuk",
+        gen: 5,
+        branch: "maternal",
+        initials: "ЕЛ",
+        role: "Прапрабабушка (мать Ивана)",
+        name: "Евдокия Лелюк",
+        dates: "конец XIX - нач. XX в.",
+        place: "Харьков",
+        status: "family",
+        statusLabel: "Семейные данные",
+        parents: [],
+        spouses: ["lukyan_lelyuk"],
+        children: ["ivan_lelyuk"],
+        summary: "Мать Ивана Лукьяновича Лелюка (1922). Жена Лукьяна Лелюка.",
+        details: [],
+        sources: []
+      },
+      {
+        id: "gavrila_poluektov",
+        gen: 5,
+        branch: "maternal",
+        initials: "ГП",
+        role: "Прапрадедушка (отец Веры)",
+        name: "Гаврила (Гавриил) Полуэктов",
+        dates: "конец XIX - нач. XX в.",
+        place: "с. Маслово, Тульская губ. -> Москва",
+        status: "family",
+        statusLabel: "Подтверждено с. Маслово",
+        parents: [],
+        spouses: ["klavdia_poluektova"],
+        children: ["vera_lelyuk"],
+        summary: "Отец Веры Гавриловны Полуэктовой (1922). Родовое село Маслово (бывший Ефремовский уезд Тульской губернии, Архангельская церковь).",
+        details: ["В ЦАМО найдены еще трое Полуэктовых из того же села Маслово (Василий 1909, Дмитрий 1915, Семен 1916), и все трое тоже призывались из Москвы - родня переехала туда в 1930-е."],
+        sources: []
+      },
+      {
+        id: "klavdia_poluektova",
+        gen: 5,
+        branch: "maternal",
+        initials: "КП",
+        role: "Прапрабабушка (мать Веры)",
+        name: "Клавдия Полуэктова",
+        dates: "конец XIX - нач. XX в.",
+        place: "с. Маслово, Тульская обл.",
+        status: "family",
+        statusLabel: "Семейные данные",
+        parents: [],
+        spouses: ["gavrila_poluektov"],
+        children: ["vera_lelyuk"],
+        summary: "Мать Веры Гавриловны Полуэктовой-Лелюк (1922). Жена Гаврилы Полуэктова.",
+        details: [],
+        sources: []
+      },
+      {
+        id: "gerasim_grigorov",
+        gen: 5,
+        branch: "maternal",
+        initials: "ГГ",
+        role: "Прапрадедушка (отец Антона)",
+        name: "Герасим Григоров",
+        dates: "конец XIX в.",
+        place: "с. Устинка / Кубань",
+        status: "family",
+        statusLabel: "Семейные данные",
+        parents: [],
+        spouses: ["donya_grigorova"],
+        children: ["anton_grigorov"],
+        summary: "Отец Антона Герасимовича Григорова. Муж Дони (Евдокии/Домны).",
+        details: [],
+        sources: []
+      },
+      {
+        id: "donya_grigorova",
+        gen: 5,
+        branch: "maternal",
+        initials: "ДГ",
+        role: "Прапрабабушка (мать Антона)",
+        name: "Доня (Евдокия / Домна) Григорова",
+        dates: "конец XIX в.",
+        place: "с. Устинка / Кубань",
+        status: "family",
+        statusLabel: "Семейные данные",
+        parents: [],
+        spouses: ["gerasim_grigorov"],
+        children: ["anton_grigorov"],
+        summary: "Мать Антона Герасимовича Григорова. Жена Герасима Григорова.",
+        details: [],
+        sources: []
+      },
+      {
+        id: "vasiliy_alexandra",
+        gen: 5,
+        branch: "maternal",
+        initials: "В",
+        role: "Прапрадедушка (отец Александры)",
+        name: "Василий (отец Александры)",
+        dates: "конец XIX - нач. XX в.",
+        place: "Кубань",
+        status: "family",
+        statusLabel: "Семейные данные",
+        parents: [],
+        spouses: ["praskovya_alexandra"],
+        children: ["alexandra_grigorova"],
+        summary: "Отец Александры Васильевны Григоровой. Муж Прасковьи.",
+        details: [],
+        sources: []
+      },
+      {
+        id: "praskovya_alexandra",
+        gen: 5,
+        branch: "maternal",
+        initials: "П",
+        role: "Прапрабабушка (мать Александры)",
+        name: "Прасковья (мать Александры)",
+        dates: "конец XIX - нач. XX в.",
+        place: "Кубань",
+        status: "family",
+        statusLabel: "Семейные данные",
+        parents: [],
+        spouses: ["vasiliy_alexandra"],
+        children: ["alexandra_grigorova"],
+        summary: "Мать Александры Васильевны Григоровой. Жена Василия.",
+        details: [],
+        sources: []
+      }
+    ];
+
+    const PLACES = [
+      { name: "Харьков", coords: [49.9935, 36.2304], desc: "Родной город семьи: Иван Лелюк (1922), Александр Лелюк (1946), Юрий Конарев (1969), Анжелика Лелюк (1970) и Алина.", personId: "ivan_lelyuk" },
+      { name: "Село Меловая (Балаклейский р-н)", coords: [49.4055, 36.7311], desc: "Родовое село папиной линии Конаревых (основано в 1686 г.). Шебелинский меловой карьер, Балаклейский цементный завод. 6 ветеранов ВОВ в ЦАМО.", personId: "konarev_alexey" },
+      { name: "Село Маслово (Тульская обл.)", coords: [53.4658, 38.6869], desc: "Место рождения прабабушки Веры Гавриловны Полуэктовой-Лелюк (1922) и ее родителей Гаврилы и Клавдии.", personId: "vera_lelyuk" },
+      { name: "Село Устинка (Белгородская обл.)", coords: [50.3408, 36.4736], desc: "Место рождения Антона Герасимовича Григорова (1912) по документам ЦАМО.", personId: "anton_grigorov" },
+      { name: "Армавир (Кубань)", coords: [44.9892, 41.1234], desc: "Кубанский след: Армавирский пересыльный пункт (Антон Григоров) и родина бабушки Валентины Антоновны Лелюк (1946).", personId: "valentina_lelyuk" },
+      { name: "Севастополь (окрестное село)", coords: [44.6167, 33.5254], desc: "Село под Севастополем, где жила прабабушка Екатерина (мать Ольги Петровны Конаревой).", personId: "ekaterina_olga" },
+      { name: "Сталинград (Волгоград)", coords: [48.7080, 44.5133], desc: "Оборона Сталинграда - Иван Лукьянович Лелюк (медаль от 22.12.1942).", personId: "ivan_lelyuk" },
+      { name: "Варшава", coords: [52.2297, 21.0122], desc: "Боевой путь 54 гв. иап (Иван Лелюк и Вера Полуэктова); под Варшавой погиб Пантелей Конарев из Меловой.", personId: "vera_lelyuk" },
+      { name: "Берлин", coords: [52.5200, 13.4050], desc: "Финал войны для 54 гв. иап - медаль 'За взятие Берлина' у Ивана Лелюка и Веры Полуэктовой (09.06.1945).", personId: "vera_lelyuk" }
+    ];
+
+    const GEN_TITLES = {
+      1: "Поколение 1 - Ты",
+      2: "Поколение 2 - Родители и дядя",
+      3: "Поколение 3 - Бабушки и дедушки",
+      4: "Поколение 4 - Прабабушки, прадедушки и ветка с. Меловая",
+      5: "Поколение 5 - Прапрабабушки и прапрадедушки"
+    };
+
+    const byId = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
+    let selectedId = "konarev_alexey";
+    let activeBranch = "all";
+    let searchQuery = "";
+    let mapInitialized = false;
+
+    function badgeClass(status) {
+      if (status === "verified") return "badge-verified";
+      if (status === "check") return "badge-check";
+      return "badge-family";
+    }
+
+    function matchesFilter(person) {
+      const branchOk = activeBranch === "all" || person.branch === activeBranch || person.branch === "center";
+      if (!branchOk) return false;
+      if (!searchQuery) return true;
+      const hay = [person.name, person.role, person.dates, person.place, person.summary, ...(person.details || [])].join(" ").toLowerCase();
+      return hay.includes(searchQuery.toLowerCase());
+    }
+
+    function getConnectedSet(rootId) {
+      const set = new Set([rootId]);
+      const up = id => (byId[id]?.parents || []).forEach(pid => { if (!set.has(pid)) { set.add(pid); up(pid); } });
+      const down = id => (byId[id]?.children || []).forEach(cid => { if (!set.has(cid)) { set.add(cid); down(cid); } });
+      up(rootId);
+      down(rootId);
+      (byId[rootId]?.spouses || []).forEach(sid => set.add(sid));
+      return set;
+    }
+
+    function drawLines() {
+      const stage = document.getElementById("tree-stage");
+      const svg = document.getElementById("tree-lines");
+      if (!stage || !svg) return;
+      const rect = stage.getBoundingClientRect();
+      svg.setAttribute("viewBox", `0 0 ${rect.width} ${rect.height}`);
+      svg.innerHTML = "";
+
+      const connected = getConnectedSet(selectedId);
+
+      PEOPLE.forEach(child => {
+        const childEl = document.querySelector(`[data-id="${child.id}"]`);
+        if (!childEl) return;
+        const cRect = childEl.getBoundingClientRect();
+        const cx = cRect.left - rect.left + cRect.width / 2;
+        const cy = cRect.bottom - rect.top;
+
+        (child.parents || []).forEach(pid => {
+          const parentEl = document.querySelector(`[data-id="${pid}"]`);
+          if (!parentEl) return;
+          const pRect = parentEl.getBoundingClientRect();
+          const px = pRect.left - rect.left + pRect.width / 2;
+          const py = pRect.top - rect.top;
+
+          const active = connected.has(child.id) && connected.has(pid);
+          const midY = cy + (py - cy) * 0.5;
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", `M ${cx} ${cy} C ${cx} ${midY}, ${px} ${midY}, ${px} ${py}`);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", active ? (byId[pid]?.branch === "paternal" ? "#254878" : "#832F2C") : "#D9CEBC");
+          path.setAttribute("stroke-width", active ? "2.4" : "1.2");
+          path.setAttribute("opacity", active ? "0.85" : "0.55");
+          if (child.id === "vladimir_konarev") {
+            path.setAttribute("stroke-dasharray", "5,4");
+          }
+          svg.appendChild(path);
+        });
+      });
+    }
+
+    function renderTree() {
+      const container = document.getElementById("tree-content");
+      container.innerHTML = "";
+      [1, 2, 3, 4, 5].forEach(gen => {
+        const peopleInGen = PEOPLE.filter(p => p.gen === gen);
+        const row = document.createElement("div");
+        row.className = "gen-row";
+
+        const label = document.createElement("div");
+        label.className = "gen-label";
+        label.textContent = GEN_TITLES[gen];
+        row.appendChild(label);
+
+        const cardsRow = document.createElement("div");
+        cardsRow.className = "cards-row";
+
+        peopleInGen.forEach(p => {
+          const btn = document.createElement("button");
+          const visible = matchesFilter(p);
+          btn.dataset.id = p.id;
+          btn.className = `person-card branch-${p.branch}${p.id === selectedId ? " selected" : ""}${visible ? "" : " dimmed"}`;
+
+          const avatarHtml = p.photo
+            ? `<div class="avatar ${p.branch}"><img src="${p.photo}" alt="${p.name}" onerror="this.parentElement.textContent='${p.initials}'" /></div>`
+            : `<div class="avatar ${p.branch}">${p.initials}</div>`;
+
+          btn.innerHTML = `
+            <div class="card-top">
+              ${avatarHtml}
+              <div>
+                <div class="card-role">${p.role}</div>
+                <div class="card-name">${p.name}</div>
+              </div>
+            </div>
+            <div class="card-meta">${p.dates}<br>${p.place}</div>
+            <span class="badge ${badgeClass(p.status)}">${p.statusLabel}</span>
+          `;
+
+          btn.addEventListener("click", () => {
+            selectedId = p.id;
+            renderTree();
+            renderDetail();
+          });
+          cardsRow.appendChild(btn);
+        });
+
+        row.appendChild(cardsRow);
+        container.appendChild(row);
+      });
+
+      requestAnimationFrame(drawLines);
+    }
+
+    function renderRelationChips(ids) {
+      if (!ids || !ids.length) return "";
+      return ids
+        .filter(id => byId[id])
+        .map(id => `<button class="rel-chip" data-jump="${id}">${byId[id].name}</button>`)
+        .join("");
+    }
+
+    function renderDetail() {
+      const p = byId[selectedId];
+      const panel = document.getElementById("detail-panel");
+      if (!p) return;
+
+      const photoHtml = p.photo
+        ? `<div class="detail-portrait-wrap">
+             <img src="${p.photo}" alt="${p.name}" />
+             <div class="detail-portrait-caption">${p.photoCaption || p.name}</div>
+           </div>`
+        : "";
+
+      const detailsHtml = p.details && p.details.length
+        ? `<div class="detail-section"><h3>Факты и детали</h3><ul>${p.details.map(d => `<li>${d}</li>`).join("")}</ul></div>`
+        : "";
+
+      const sourcesHtml = p.sources && p.sources.length
+        ? `<div class="detail-section"><h3>Первоисточники (архив ЦАМО)</h3>${p.sources.map(s => `<div><a class="source-link" href="${s.url}" target="_blank" rel="noopener">${s.label}</a></div>`).join("")}</div>`
+        : "";
+
+      const parentsHtml = p.parents && p.parents.length
+        ? `<div class="detail-section"><h3>Родители / родовая ветка</h3><div class="rel-links">${renderRelationChips(p.parents)}</div></div>`
+        : "";
+
+      const spousesHtml = p.spouses && p.spouses.length
+        ? `<div class="detail-section"><h3>Супруг / супруга</h3><div class="rel-links">${renderRelationChips(p.spouses)}</div></div>`
+        : "";
+
+      const childrenHtml = p.children && p.children.length
+        ? `<div class="detail-section"><h3>Дети / потомки</h3><div class="rel-links">${renderRelationChips(p.children)}</div></div>`
+        : "";
+
+      panel.innerHTML = `
+        ${photoHtml}
+        <div class="detail-header">
+          <div class="detail-role">${p.role}</div>
+          <div class="detail-name">${p.name}</div>
+          <span class="badge ${badgeClass(p.status)}">${p.statusLabel}</span>
+          <div class="detail-facts">
+            <div><strong>Даты:</strong> ${p.dates}</div>
+            <div><strong>Места:</strong> ${p.place}</div>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h3>История</h3>
+          <p>${p.summary}</p>
+        </div>
+        ${detailsHtml}
+        ${parentsHtml}
+        ${spousesHtml}
+        ${childrenHtml}
+        ${sourcesHtml}
+      `;
+
+      panel.querySelectorAll("[data-jump]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedId = btn.dataset.jump;
+          renderTree();
+          renderDetail();
+          const card = document.querySelector(".person-card.selected");
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      });
+    }
+
+    function initMap() {
+      if (mapInitialized) return;
+      mapInitialized = true;
+      const map = L.map("family-map").setView([50.2, 33.5], 5);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(map);
+
+      PLACES.forEach(loc => {
+        const marker = L.marker(loc.coords).addTo(map);
+        marker.bindTooltip(loc.name, { permanent: true, direction: "top", offset: [0, -10] });
+        const popupEl = document.createElement("div");
+        popupEl.innerHTML = `
+          <div style="max-width:260px;font-family:Inter,sans-serif;font-size:13px;line-height:1.45;">
+            <strong style="font-size:14px;">${loc.name}</strong>
+            <p style="margin:6px 0 10px;">${loc.desc}</p>
+            <button style="padding:6px 10px;border-radius:6px;border:1px solid #221E1A;background:#221E1A;color:#fff;cursor:pointer;font-size:12px;">Открыть в древе</button>
+          </div>
+        `;
+        popupEl.querySelector("button").addEventListener("click", () => {
+          selectedId = loc.personId;
+          switchView("tree");
+          renderTree();
+          renderDetail();
+        });
+        marker.bindPopup(popupEl);
+      });
+    }
+
+    function switchView(view) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+      document.getElementById("view-tree").classList.toggle("view-hidden", view !== "tree");
+      document.getElementById("tree-toolbar").classList.toggle("view-hidden", view !== "tree");
+      document.getElementById("view-map").classList.toggle("view-hidden", view !== "map");
+      document.getElementById("view-chronicle").classList.toggle("view-hidden", view !== "chronicle");
+      if (view === "map") {
+        setTimeout(initMap, 60);
+      } else if (view === "tree") {
+        requestAnimationFrame(drawLines);
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeBranch = btn.dataset.branch;
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          b.classList.remove("active-all", "active-maternal", "active-paternal");
+        });
+        btn.classList.add(`active-${activeBranch}`);
+        renderTree();
+      });
+    });
+
+    document.getElementById("search-input").addEventListener("input", e => {
+      searchQuery = e.target.value.trim();
+      renderTree();
+    });
+
+    document.getElementById("export-gedcom").addEventListener("click", () => {
+      const lines = [
+        "0 HEAD",
+        "1 SOUR FamilyArchive",
+        "1 GEDC",
+        "2 VERS 5.5.1",
+        "2 FORM LINEAGE-LINKED",
+        "1 CHAR UTF-8"
+      ];
+      PEOPLE.forEach((p, idx) => {
+        const id = `@I${idx + 1}@`;
+        lines.push(`0 ${id} INDI`);
+        lines.push(`1 NAME ${p.name}`);
+        lines.push(`1 NOTE ${p.role}. ${p.dates}. ${p.place}. ${p.summary}`);
+      });
+      lines.push("0 TRLR");
+      const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Konarev Lelyuk Family Tree.ged";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    window.addEventListener("resize", () => requestAnimationFrame(drawLines));
+
+    document.getElementById("all-branch-btn").textContent = `Все ветки (${PEOPLE.length})`;
+    renderTree();
+    renderDetail();
+  </script>
+</body>
+</html>
